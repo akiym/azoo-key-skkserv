@@ -1,0 +1,3 @@
+[submodule "AzooKeyKanaKanjiConverter"]
+	path = AzooKeyKanaKanjiConverter
+	url = https://github.com/azooKey/AzooKeyKanaKanjiConverter
