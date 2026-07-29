@@ -135,6 +135,9 @@ private func sanitizeYomi(yomi: String) -> String {
                             let yomi = sanitizeYomi(yomi: String(message.suffix(message.count - 1)))
                             var composingText = ComposingText()
                             composingText.insertAtCursorPosition(yomi, inputStyle: .direct)
+                            // リクエストごとに独立した変換を行うため、前回の変換のセッション状態を破棄する。
+                            // zenzのコンテキストは毎回作り直すとllama_contextの再確保コストがかかるため保持する。
+                            converter.stopComposition(resetZenzSession: false)
                             let results = converter.requestCandidates(composingText, options: convertOption)
                             let excludeTexts = yomi.applyingTransform(.hiraganaToKatakana, reverse: false)
                                 .map { katakana in katakana != yomi ? Set([yomi, katakana]) : Set([yomi]) }
@@ -157,6 +160,9 @@ private func sanitizeYomi(yomi: String) -> String {
                             let yomi = sanitizeYomi(yomi: String(message.suffix(message.count - 1)))
                             var composingText = ComposingText()
                             composingText.insertAtCursorPosition(yomi, inputStyle: .direct)
+                            // リクエストごとに独立した変換を行うため、前回の変換のセッション状態を破棄する。
+                            // zenzのコンテキストは毎回作り直すとllama_contextの再確保コストがかかるため保持する。
+                            converter.stopComposition(resetZenzSession: false)
                             let results = converter.requestCandidates(composingText, options: predictionOption)
                             var seen = Set<String>()
                             let candidates = results.mainResults
