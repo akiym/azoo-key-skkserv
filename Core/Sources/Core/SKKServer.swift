@@ -10,15 +10,6 @@ private func createZenzaiMode(inferenceLimit: Int) -> ConvertRequestOptions.Zenz
     return .on(
         weight: Bundle.module.url(forResource: "zenz-v1", withExtension: "gguf")!,
         inferenceLimit: inferenceLimit,
-        // 候補一覧を返すため、変換時間と引き換えにN-Best候補を増やす。
-        // ライブ変換向けの既定値では代替候補がほとんど生成されないため、閾値を緩めている。
-        requestRichCandidates: true,
-        richCandidatesConfig: .init(
-            tokenCandidateCount: 8,
-            maxAlternativeConstraintCount: 5,
-            minProbabilityRatio: 0.01,
-            minProbabilityRatioForAdditionalConversion: 0.01
-        ),
         personalizationMode: nil,
         // zenz-v1のサポートは削除されたが、文脈やプロフィールを与えない限りv2のプロンプトはv1と同一のため.v2を指定する
         versionDependentMode: .v2(.init())
