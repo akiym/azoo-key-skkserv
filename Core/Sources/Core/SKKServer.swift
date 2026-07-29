@@ -11,16 +11,17 @@ private func createZenzaiMode(inferenceLimit: Int) -> ConvertRequestOptions.Zenz
         weight: Bundle.module.url(forResource: "zenz-v1", withExtension: "gguf")!,
         inferenceLimit: inferenceLimit,
         personalizationMode: nil,
-        versionDependentMode: .v1
+        // zenz-v1のサポートは削除されたが、文脈やプロフィールを与えない限りv2のプロンプトはv1と同一のため.v2を指定する
+        versionDependentMode: .v2(.init())
     )
 }
 
-private func createConvertOption(inferenceLimit: Int, version: String, requireJapanesePrediction: Bool = false) -> ConvertRequestOptions {
+private func createConvertOption(inferenceLimit: Int, version: String, requireJapanesePrediction: ConvertRequestOptions.PredictionMode = .disabled) -> ConvertRequestOptions {
     return ConvertRequestOptions(
         // 日本語予測変換
         requireJapanesePrediction: requireJapanesePrediction,
         // 英語予測変換
-        requireEnglishPrediction: false,
+        requireEnglishPrediction: .disabled,
         // 入力言語
         keyboardLanguage: .ja_JP,
         // 学習タイプ
@@ -83,7 +84,7 @@ private func sanitizeYomi(yomi: String) -> String {
       */
     public func run(host: String = "127.0.0.1", port: Int = 1178, incomingCharset: String.Encoding = .utf8, inferenceLimit: Int = 1) async throws {
         let convertOption = createConvertOption(inferenceLimit: inferenceLimit, version: version)
-        let predictionOption = createConvertOption(inferenceLimit: inferenceLimit, version: version, requireJapanesePrediction: true)
+        let predictionOption = createConvertOption(inferenceLimit: inferenceLimit, version: version, requireJapanesePrediction: .autoMix)
 
         // こちらのガイドを参考に実装した。
         // https://swiftonserver.com/using-swiftnio-channels/
