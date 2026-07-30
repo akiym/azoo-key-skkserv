@@ -8,11 +8,11 @@ import Logging
 
 private func createZenzaiMode(inferenceLimit: Int) -> ConvertRequestOptions.ZenzaiMode {
     return .on(
-        weight: Bundle.module.url(forResource: "zenz-v1", withExtension: "gguf")!,
+        weight: Bundle.module.url(forResource: "zenz-v3.2-small", withExtension: "gguf")!,
         inferenceLimit: inferenceLimit,
         personalizationMode: nil,
-        // zenz-v1のサポートは削除されたが、文脈やプロフィールを与えない限りv2のプロンプトはv1と同一のため.v2を指定する
-        versionDependentMode: .v2(.init())
+        // skkservは読み全文を受け取るため、文脈・プロフィール・alignment separatorはいずれも指定しない
+        versionDependentMode: .v3(.init())
     )
 }
 
