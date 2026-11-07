@@ -69,6 +69,25 @@ macOSであれば、ログイン項目にGUI版のアプリケーションを登
 nohup ~/opt/azoo-key-skkserv/azoo-key-skkserv --incoming-charset EUC-JP >&/dev/null &
 ```
 
+#### macOSでソースからビルドしたCLI版をlaunchdで常駐させる
+
+`swift build -c release` でビルドしたバイナリを、ログイン時に自動起動するLaunchAgentとして登録できます。  
+異常終了した場合もlaunchdが再起動します。
+
+```sh
+./launchd/install.sh
+```
+
+登録後の状態は `launchctl print gui/$(id -u)/io.github.gitusp.azoo-key-skkserv` で確認できます。  
+ログは `~/Library/Logs/azoo-key-skkserv.log` に出力されます。  
+再ビルド後に入れ直す場合も同じスクリプトを再実行してください。
+
+解除する場合:
+
+```sh
+./launchd/uninstall.sh
+```
+
 ## 仕様
 
 skkservの標準に準拠しているつもりです。  
