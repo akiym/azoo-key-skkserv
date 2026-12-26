@@ -10,6 +10,15 @@ private func createZenzaiMode(inferenceLimit: Int) -> ConvertRequestOptions.Zenz
     return .on(
         weight: Bundle.module.url(forResource: "zenz-v3.2-small", withExtension: "gguf")!,
         inferenceLimit: inferenceLimit,
+        // 既定(ライブ変換向け)ではzenzが承認した1候補しか全文候補にならず、次候補を選べない。
+        // 既定の閾値のままでは「わたしわすれ」に「渡し忘れ」が出ないため、閾値も緩めている。
+        requestRichCandidates: true,
+        richCandidatesConfig: .init(
+            tokenCandidateCount: 8,
+            maxAlternativeConstraintCount: 5,
+            minProbabilityRatio: 0.01,
+            minProbabilityRatioForAdditionalConversion: 0.01
+        ),
         personalizationMode: nil,
         // skkservは読み全文を受け取るため、文脈・プロフィール・alignment separatorはいずれも指定しない
         versionDependentMode: .v3(.init())
