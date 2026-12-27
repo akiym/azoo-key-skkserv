@@ -6,13 +6,13 @@ import NIOPosix
 import KanaKanjiConverterModuleWithDefaultDictionary
 import Logging
 
-private func createZenzaiMode(inferenceLimit: Int) -> ConvertRequestOptions.ZenzaiMode {
+private func createZenzaiMode(inferenceLimit: Int, requestRichCandidates: Bool) -> ConvertRequestOptions.ZenzaiMode {
     return .on(
         weight: Bundle.module.url(forResource: "zenz-v3.2-small", withExtension: "gguf")!,
         inferenceLimit: inferenceLimit,
         // 既定(ライブ変換向け)ではzenzが承認した1候補しか全文候補にならず、次候補を選べない。
         // 既定の閾値のままでは「わたしわすれ」に「渡し忘れ」が出ないため、閾値も緩めている。
-        requestRichCandidates: true,
+        requestRichCandidates: requestRichCandidates,
         richCandidatesConfig: .init(
             tokenCandidateCount: 8,
             maxAlternativeConstraintCount: 5,
@@ -25,10 +25,10 @@ private func createZenzaiMode(inferenceLimit: Int) -> ConvertRequestOptions.Zenz
     )
 }
 
-private func createConvertOption(inferenceLimit: Int, version: String, requireJapanesePrediction: ConvertRequestOptions.PredictionMode = .disabled) -> ConvertRequestOptions {
+private func createConvertOption(inferenceLimit: Int, version: String, forCompletion: Bool = false) -> ConvertRequestOptions {
     return ConvertRequestOptions(
         // 日本語予測変換
-        requireJapanesePrediction: requireJapanesePrediction,
+        requireJapanesePrediction: forCompletion ? .autoMix : .disabled,
         // 英語予測変換
         requireEnglishPrediction: .disabled,
         // 入力言語
@@ -40,10 +40,14 @@ private func createConvertOption(inferenceLimit: Int, version: String, requireJa
         sharedContainerURL: URL(fileURLWithPath: ""),
         textReplacer: .withDefaultEmojiDictionary(),
         specialCandidateProviders: KanaKanjiConverter.defaultSpecialCandidateProviders,
-        zenzaiMode: createZenzaiMode(inferenceLimit: inferenceLimit),
+        // 補完では代替の全文候補を使わないうえ、有効にすると変換結果のキャッシュが効かなくなるため、変換のときだけ要求する
+        zenzaiMode: createZenzaiMode(inferenceLimit: inferenceLimit, requestRichCandidates: !forCompletion),
         metadata: .init(versionString: version)
     )
 }
+
+// macSKKは応答を1秒しか待たず、過ぎると接続を破棄する。その原因を追えるよう、余裕をもった閾値で記録する
+private let slowRequestThreshold: Duration = .milliseconds(300)
 
 private func sanitizeYomi(yomi: String) -> String {
     return yomi.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -93,7 +97,7 @@ private func sanitizeYomi(yomi: String) -> String {
       */
     public func run(host: String = "127.0.0.1", port: Int = 1178, incomingCharset: String.Encoding = .utf8, inferenceLimit: Int = 1) async throws {
         let convertOption = createConvertOption(inferenceLimit: inferenceLimit, version: version)
-        let predictionOption = createConvertOption(inferenceLimit: inferenceLimit, version: version, requireJapanesePrediction: .autoMix)
+        let predictionOption = createConvertOption(inferenceLimit: inferenceLimit, version: version, forCompletion: true)
 
         // こちらのガイドを参考に実装した。
         // https://swiftonserver.com/using-swiftnio-channels/
@@ -136,6 +140,14 @@ private func sanitizeYomi(yomi: String) -> String {
                     if let bytes = inboundMessage.getBytes(at: 0, length: inboundMessage.readableBytes),
                        let message = String(bytes: bytes, encoding: incomingCharset) {
                         let opcode = message.prefix(1)
+                        let start = ContinuousClock.now
+                        defer {
+                            let elapsed = ContinuousClock.now - start
+                            if elapsed > slowRequestThreshold {
+                                // 入力内容そのものはログに残さない
+                                logger.warning("Slow request: opcode=\(opcode) length=\(message.count) elapsed=\(elapsed)")
+                            }
+                        }
 
                         switch (opcode) {
                         case "0":
